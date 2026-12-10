@@ -1,6 +1,9 @@
-import { AppModule } from './example/app.module';
+import 'zone.js';
+import 'zone.js/testing';
+import { NANOSTORES, NanostoresService } from '@nanostores/angular';
+import { AppComponent } from './example/app.component';
+import { bootstrapApplication } from '@angular/platform-browser';
 
-import { platformBrowserDynamic } from '@angular/platform-browser-dynamic';
-
-platformBrowserDynamic().bootstrapModule(AppModule)
-  .catch(err => console.error(err));
+bootstrapApplication(AppComponent, {
+  providers: [{ provide: NANOSTORES, useClass: NanostoresService }],
+}).catch(err => console.error(err));

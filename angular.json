@@ -15,7 +15,7 @@
       },
       "architect": {
         "build": {
-          "builder": "@angular-devkit/build-angular:application",
+          "builder": "@angular/build:application",
           "options": {
             "outputPath": {
               "base": "dist/demo"
@@ -51,7 +51,7 @@
           }
         },
         "serve": {
-          "builder": "@angular-devkit/build-angular:dev-server",
+          "builder": "@angular/build:dev-server",
           "options": {
             "buildTarget": "demo:build"
           },
@@ -62,7 +62,7 @@
           }
         },
         "extract-i18n": {
-          "builder": "@angular-devkit/build-angular:extract-i18n",
+          "builder": "@angular/build:extract-i18n",
           "options": {
             "buildTarget": "demo:build"
           }
@@ -70,7 +70,7 @@
         "lint": {
           "builder": "@angular-eslint/builder:lint",
           "options": {
-            "lintFilePatterns": ["test/**/*.ts", "src/**/*.html"]
+            "lintFilePatterns": ["test/**/*.ts", "test/**/*.html", "compat/app/**/*.ts", "compat/app/**/*.html"]
           },
           "configurations": {
             "dev": {
@@ -88,14 +88,14 @@
       "prefix": "lib",
       "architect": {
         "build": {
-          "builder": "@angular-devkit/build-angular:ng-packagr:build",
+          "builder": "@angular/build:library",
           "options": {
             "tsConfig": "projects/@nanostores-angular/tsconfig.lib.json",
-            "project": "projects/@nanostores-angular/ng-package.json"
+            "outputPath": "dist/@nanostores/angular"
           }
         },
         "test": {
-          "builder": "@angular-devkit/build-angular:karma",
+          "builder": "@angular/build:karma",
           "options": {
             "main": "projects/@nanostores-angular/src/test.ts",
             "tsConfig": "projects/@nanostores-angular/tsconfig.spec.json",
@@ -105,7 +105,6 @@
       }
     }
   },
-  "defaultProject": "demo",
   "cli": {
     "analytics": "2b85a273-1f08-4dc6-8130-e3b73d7dcdea"
   }
