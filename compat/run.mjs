@@ -6,6 +6,9 @@
 // the versions below plus the packed library, builds it with the Angular CLI,
 // renders it in headless Chrome and compares the rendered text.
 //
+// Indirect dependencies are resolved fresh on every run, so installs skip
+// install scripts and only use versions published at least a day ago.
+//
 //   node compat/run.mjs                 # all targets
 //   node compat/run.mjs angular-17      # only targets whose name contains this
 //   KEEP=1 node compat/run.mjs          # keep the temporary apps
@@ -94,6 +97,9 @@ const EXPECTED = {
   'temp-unmounted': 'true',
   error: null,
 };
+
+// Releases younger than this are not installed, like pnpm's minimumReleaseAge.
+const MINIMUM_RELEASE_AGE_MS = 24 * 60 * 60 * 1000;
 
 const root = resolve(fileURLToPath(import.meta.url), '../..');
 const appSource = join(root, 'compat/app');
@@ -231,7 +237,12 @@ function checkPage(html) {
 async function checkTarget(target, tarball, chrome, workDir) {
   const appDir = join(workDir, target.name);
   await createApp(target, tarball, appDir);
-  run('npm', ['install', '--no-audit', '--no-fund', '--no-package-lock'], appDir);
+  const before = new Date(Date.now() - MINIMUM_RELEASE_AGE_MS).toISOString();
+  run(
+    'npm',
+    ['install', '--no-audit', '--no-fund', '--no-package-lock', '--ignore-scripts', `--before=${before}`],
+    appDir,
+  );
   const installed = name =>
     JSON.parse(execFileSync('node', ['-p', `JSON.stringify(require('${name}/package.json').version)`], { cwd: appDir }));
   const versions = `Angular ${installed('@angular/core')}, nanostores ${installed('nanostores')}`;
