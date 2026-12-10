@@ -19,51 +19,67 @@ import { extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 
-const TARGETS = [
-  {
-    // Lowest versions the library's peerDependencies allow.
-    name: 'angular-17-nanostores-1.0.1',
-    zoneless: false,
-    builder: '@angular-devkit/build-angular:application',
-    dependencies: {
-      '@angular/common': '17.0.0',
-      '@angular/compiler': '17.0.0',
-      '@angular/core': '17.0.0',
-      '@angular/platform-browser': '17.0.0',
-      nanostores: '1.0.1',
-      rxjs: '7.8.1',
-      tslib: '2.6.2',
-      'zone.js': '0.14.2',
-    },
-    devDependencies: {
-      '@angular-devkit/build-angular': '17.0.0',
-      '@angular/cli': '17.0.0',
-      '@angular/compiler-cli': '17.0.0',
-      typescript: '5.2.2',
-    },
-  },
-  ...[false, true].map(zoneless => ({
-    // Angular 22 apps are zoneless by default; zone.js apps are still common.
-    name: `angular-22-nanostores-1.5.5${zoneless ? '-zoneless' : ''}`,
+// One app setup to check. `angular` is the version of the framework packages,
+// `cli` the version of @angular/cli and of the package with the build tools.
+// `zoneless` needs Angular 20 or newer (provideZonelessChangeDetection).
+function target({
+  angular,
+  cli,
+  typescript,
+  zoneJs,
+  nanostores,
+  rxjs = '7.8.2',
+  tslib = '2.9.1',
+  zoneless = false,
+  buildPackage = '@angular/build',
+}) {
+  const major = angular.split('.')[0];
+  return {
+    name: `angular-${major}-nanostores-${nanostores}${zoneless ? '-zoneless' : ''}`,
     zoneless,
-    builder: '@angular/build:application',
+    builder: `${buildPackage}:application`,
     dependencies: {
-      '@angular/common': '22.3.2',
-      '@angular/compiler': '22.3.2',
-      '@angular/core': '22.3.2',
-      '@angular/platform-browser': '22.3.2',
-      nanostores: '1.5.5',
-      rxjs: '7.8.2',
-      tslib: '2.9.1',
-      ...(zoneless ? {} : { 'zone.js': '0.16.3' }),
+      '@angular/common': angular,
+      '@angular/compiler': angular,
+      '@angular/core': angular,
+      '@angular/platform-browser': angular,
+      nanostores,
+      rxjs,
+      tslib,
+      ...(zoneless ? {} : { 'zone.js': zoneJs }),
     },
     devDependencies: {
-      '@angular/build': '22.3.0',
-      '@angular/cli': '22.3.0',
-      '@angular/compiler-cli': '22.3.2',
-      typescript: '6.0.3',
+      [buildPackage]: cli,
+      '@angular/cli': cli,
+      '@angular/compiler-cli': angular,
+      typescript,
     },
-  })),
+  };
+}
+
+const TARGETS = [
+  // Lowest versions the library's peerDependencies allow.
+  target({
+    angular: '17.0.0',
+    cli: '17.0.0',
+    buildPackage: '@angular-devkit/build-angular',
+    typescript: '5.2.2',
+    zoneJs: '0.14.2',
+    nanostores: '1.0.1',
+    rxjs: '7.8.1',
+    tslib: '2.6.2',
+  }),
+  // Latest release of each later major, with zone.js as their `ng new` creates.
+  target({ angular: '18.2.14', cli: '18.2.21', typescript: '5.5.4', zoneJs: '0.14.10', nanostores: '1.5.5' }),
+  target({ angular: '19.2.25', cli: '19.2.27', typescript: '5.8.3', zoneJs: '0.15.1', nanostores: '1.5.5' }),
+  target({ angular: '20.3.36', cli: '20.3.43', typescript: '5.9.3', zoneJs: '0.15.1', nanostores: '1.5.5' }),
+  // From Angular 21, `ng new` creates zoneless apps; zone.js apps are still common.
+  ...[false, true].map(zoneless =>
+    target({ angular: '21.2.27', cli: '21.2.32', typescript: '5.9.3', zoneJs: '0.16.3', nanostores: '1.5.5', zoneless }),
+  ),
+  ...[false, true].map(zoneless =>
+    target({ angular: '22.3.2', cli: '22.3.0', typescript: '6.0.3', zoneJs: '0.16.3', nanostores: '1.5.5', zoneless }),
+  ),
 ];
 
 // Text every element with an id must have once the app has settled.
