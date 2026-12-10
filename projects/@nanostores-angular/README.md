@@ -9,65 +9,91 @@ with many atomic tree-shakable stores.
 ## How to install
 
 ```sh
-pnpm add @nanostores/angular # or npm or yarn
+pnpm add @nanostores/angular
 ```
 
 ## How to use
 
 ```ts
-// your NgModule:
 import { NANOSTORES, NanostoresService } from '@nanostores/angular';
 
+// your main.ts:
+bootstrapApplication(AppComponent, {
+  providers: [{ provide: NANOSTORES, useClass: NanostoresService }]
+});
+
+// or your NgModule:
 @NgModule({ providers: [{ provide: NANOSTORES, useClass: NanostoresService }], ... })
 ```
 
-**app.component.ts:**
+**stores/counter.ts:**
+
+```ts
+import { atom } from 'nanostores';
+
+export const $counter = atom(0);
+
+export function increase() {
+  $counter.set($counter.get() + 1);
+}
+
+export function decrease() {
+  $counter.set($counter.get() - 1);
+}
+```
+
+**counter.component.ts:**
 
 ```tsx
 // example using async pipes:
-import { Component } from '@angular/core';
+import { AsyncPipe } from '@angular/common';
+import { Component, inject } from '@angular/core';
 import { NanostoresService } from '@nanostores/angular';
-import { Observable, switchMap } from 'rxjs';
 
-import { profile } from '../stores/profile';
-import { IUser, User } from '../stores/user';
+import { $counter, decrease, increase } from '../stores/counter';
 
 @Component({
-  selector: "app-root",
-  template: '<p *ngIf="(currentUser$ | async) as user">{{ user.name }}</p>'
+  selector: 'app-counter',
+  standalone: true,
+  imports: [AsyncPipe],
+  template: `
+    <button (click)="decrease()">−</button>
+    {{ counter$ | async }}
+    <button (click)="increase()">+</button>
+  `
 })
-export class AppComponent {
-  currentUser$: Observable<IUser> = this.nanostores.useStore(profile)
-    .pipe(switchMap(({ userId }) => this.nanostores.useStore(User(userId))));
+export class CounterComponent {
+  private nanostores = inject(NanostoresService);
 
-  constructor(private nanostores: NanostoresService) { }
+  counter$ = this.nanostores.useStore($counter);
+  increase = increase;
+  decrease = decrease;
 }
 ```
 
 ```tsx
-// example without async pipes:
-import { Component, OnInit } from '@angular/core';
+// example using signals:
+import { Component, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { NanostoresService } from '@nanostores/angular';
-import { switchMap } from 'rxjs';
 
-import { profile } from '../stores/profile';
-import { User } from '../stores/user';
+import { $counter, decrease, increase } from '../stores/counter';
 
 @Component({
-  selector: "app-root",
-  template: '<p>{{ text }}</p>'
+  selector: 'app-counter',
+  standalone: true,
+  template: `
+    <button (click)="decrease()">−</button>
+    {{ counter() }}
+    <button (click)="increase()">+</button>
+  `
 })
-export class AppComponent implements OnInit {
-  text = '';
+export class CounterComponent {
+  private nanostores = inject(NanostoresService);
 
-  constructor(private nanostores: NanostoresService) { }
-
-  ngOnInit() {
-    this.nanostores.useStore(profile).pipe(
-      switchMap(({ userId }) => this.nanostores.useStore(User(userId)))
-    )
-    .subscribe(user => this.text = `User name is ${user.name}`);
-  }
+  counter = toSignal(this.nanostores.useStore($counter), { requireSync: true });
+  increase = increase;
+  decrease = decrease;
 }
 ```
 
